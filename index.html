@@ -71,7 +71,7 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;font-family:var(--sans);color:var(--ink);line-height:1.75;background:var(--bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{margin:0;font-family:var(--sans);color:var(--ink);line-height:1.75;background:var(--bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-anchor:none}
 a{color:inherit}
 button{font-family:inherit}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -155,6 +155,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 @media(max-width:580px){.grid{grid-template-columns:1fr}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:21px;display:flex;flex-direction:column;box-shadow:var(--shadow-sm);transition:transform .2s,box-shadow .2s,border-color .2s}
 .card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--line-strong)}
+@media(hover:none){.card:hover{transform:none}}
 .card-top{display:flex;gap:13px;align-items:center}
 .icon{width:48px;height:48px;border-radius:13px;background:linear-gradient(150deg,#eef5f0,var(--accent-soft));display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:19px;flex-shrink:0;color:var(--accent);box-shadow:inset 0 0 0 1px rgba(13,92,64,.12)}
 .icon.game{background:linear-gradient(150deg,#faf3dd,var(--gold-soft));color:var(--gold-ink);box-shadow:inset 0 0 0 1px rgba(176,141,79,.28)}
@@ -208,10 +209,12 @@ footer .f-note{max-width:520px}
 .feat-cover{display:block;width:100%;aspect-ratio:1137/511;object-fit:cover;border-radius:14px;margin-bottom:20px}
 .expand-toggle{position:sticky;top:66px;z-index:6;width:100%;min-height:48px;margin-top:14px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-size:15px;font-weight:700;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink);box-shadow:var(--shadow-sm)}
 .featured .expand-toggle{background:var(--panel-2);border-color:var(--panel-line);color:var(--panel-ink);box-shadow:0 10px 24px -12px rgba(0,0,0,.55)}
-.expand-toggle .chev{display:inline-block;transition:transform .3s ease;color:var(--gold);font-size:13px}
+.expand-toggle .chev{display:inline-block;transition:transform .45s cubic-bezier(.22,1,.36,1);color:var(--gold);font-size:13px}
 .expand-toggle[aria-expanded="true"] .chev{transform:rotate(180deg)}
-.detail{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .45s ease,visibility 0s .45s}
-.detail.open{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .45s ease}
+/* 高度由 JS 用 requestAnimationFrame 驱动（与收起时的滚动同一条缓动），
+   不用 CSS transition，避免高度动画和滚动各跑各的、互相打架抽动 */
+.detail{height:0;overflow:hidden;visibility:hidden}
+.detail.open{height:auto;visibility:visible}
 .detail-inner{overflow:hidden;min-height:0}
 .detail-sec{margin-top:22px}
 .detail-sec h3{margin:0 0 4px;font-size:16px;line-height:1.4}
@@ -658,24 +661,135 @@ filters.addEventListener('click',function(e){
 });
 apply();
 
-/* 展开 / 收起：同一个按键原地变「收起说明」，展开后吸在顶栏下方 */
-function setOpen(btn,detail,open){
-  detail.classList.toggle('open',open);
-  if(open) detail.removeAttribute('inert'); else detail.setAttribute('inert','');
+/* 展开 / 收起：从哪来回哪去，顺滑丝滑。
+   同一个按键原地变「收起说明」，展开后吸在顶栏下方，底下也有收起。
+   展开：页面一动不动，说明从当前卡片位置原地长出来，并记下此刻按键
+         在屏幕上的位置（originOffset）。
+   收起：展开区高度收缩和页面滚动由同一条 rAF 动画、同一个缓动同步
+         驱动，平滑地回到展开前的位置。两者同速变化时，滚动位置始终
+         不超过页面当时能滚到的最大值，不会被变短的页面钳制出瞬间
+         跳动；吸住的按键先停在顶栏下，最后随页面一起落回卡片原位。
+         没滑远就收起（或滑到了卡片上方）则原地收起，页面不被拽走。
+   动画中途再点按键，从当前高度/位置平滑反向，不跳帧；收起回滚途中
+   用户自己滑动页面，则取消回滚、平滑重新展开，不跟手抢。 */
+var expandStates={};
+function expandState(detail){
+  if(!expandStates[detail.id])expandStates[detail.id]={phase:'closed',originOffset:null,raf:0,finish:null,btn:null,drivingScroll:false};
+  return expandStates[detail.id];
+}
+function easeOutQuart(t){return 1-Math.pow(1-t,4);}
+function easeInOutCubic(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
+var reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+function setToggleLabel(btn,open){
   btn.setAttribute('aria-expanded',open?'true':'false');
   btn.querySelector('.toggle-text').textContent=open?'收起说明':'展开查看完整说明';
 }
+function animateDetail(btn,detail,opening){
+  var st=expandState(detail),inner=detail.firstElementChild;
+  if(st.raf)cancelAnimationFrame(st.raf);
+  var startH=detail.getBoundingClientRect().height;
+  var fullH=inner.offsetHeight;
+  var endH=opening?fullH:0;
+  var startScroll=window.pageYOffset,endScroll=startScroll;
+  if(!opening){
+    /* 按键的真实（未吸住）位置 = 展开区顶部 - 按键高度；
+       落点 = 让按键回到展开前在屏幕上的同一位置。
+       这样算不怕中间另一张卡展开/收起、旋转屏幕造成的版面移动。 */
+    var naturalToggleTop=detail.getBoundingClientRect().top+startScroll-btn.offsetHeight;
+    var offset=(st.originOffset===null?66:st.originOffset);
+    var maxClosed=Math.max(0,document.documentElement.scrollHeight-startH-window.innerHeight);
+    var target=Math.min(Math.max(0,naturalToggleTop-offset),maxClosed);
+    if(startScroll>target+2)endScroll=target; /* 只往回滚，绝不把页面往下拽 */
+  }
+  var dist=Math.max(Math.abs(endH-startH),Math.abs(endScroll-startScroll));
+  var duration=opening
+    ?Math.min(640,Math.max(460,420+dist*.08))
+    :Math.min(800,Math.max(500,460+dist*.16));
+  var wasAnimating=(st.phase==='opening'||st.phase==='closing');
+  if(wasAnimating&&fullH>0){ /* 中途反向：只剩一小截就别再播满时长 */
+    duration*=Math.max(.35,Math.min(1,Math.abs(endH-startH)/fullH+.15));
+  }
+  /* 同步定格当前高度再切 class，避免先闪成全高/全收再播动画 */
+  detail.style.height=startH+'px';
+  detail.classList.add('open');
+  if(opening)detail.removeAttribute('inert');else detail.setAttribute('inert','');
+  setToggleLabel(btn,opening);
+  st.phase=opening?'opening':'closing';
+  st.btn=btn;
+  st.drivingScroll=(!opening&&endScroll!==startScroll);
+  var root=document.documentElement;
+  if(!wasAnimating)st.prevBehavior=root.style.scrollBehavior;
+  root.style.scrollBehavior='auto'; /* 关掉 CSS 平滑滚动，否则每帧 scrollTo 都被二次平滑、跟不上高度 */
+  function finish(){
+    st.raf=0;st.finish=null;st.drivingScroll=false;
+    detail.style.height='';
+    if(opening){st.phase='open';}
+    else{
+      st.phase='closed';st.originOffset=null;
+      detail.classList.remove('open');
+      if(endScroll!==startScroll)window.scrollTo(0,endScroll);
+    }
+    root.style.scrollBehavior=st.prevBehavior||'';
+  }
+  st.finish=finish;
+  if(reduceMotion.matches||dist<2){finish();return;}
+  var ease=opening?easeOutQuart:easeInOutCubic,t0=null;
+  function frame(now){
+    if(t0===null)t0=now;
+    var p=Math.min(1,(now-t0)/duration),e=ease(p);
+    detail.style.height=(startH+(endH-startH)*e)+'px';
+    if(endScroll!==startScroll)window.scrollTo(0,startScroll+(endScroll-startScroll)*e);
+    if(p<1)st.raf=requestAnimationFrame(frame);
+    else finish();
+  }
+  st.raf=requestAnimationFrame(frame);
+}
+function expandDetail(btn,detail){
+  var st=expandState(detail);
+  /* 只在真正从收起状态展开时记原位；收起途中反向展开保留最初的原位 */
+  if(st.phase==='closed')st.originOffset=btn.getBoundingClientRect().top;
+  animateDetail(btn,detail,true);
+}
+function collapseDetail(btn,detail){animateDetail(btn,detail,false);}
 document.querySelectorAll('.expand-toggle').forEach(function(btn){
   var detail=document.getElementById(btn.getAttribute('aria-controls'));
-  btn.addEventListener('click',function(){setOpen(btn,detail,!detail.classList.contains('open'));});
+  btn.addEventListener('click',function(){
+    var phase=expandState(detail).phase;
+    if(phase==='open'||phase==='opening')collapseDetail(btn,detail);
+    else expandDetail(btn,detail);
+  });
 });
 document.querySelectorAll('.collapse-bottom').forEach(function(btn){
   btn.addEventListener('click',function(){
     var id=btn.getAttribute('data-for');
     var detail=document.getElementById(id);
     var toggle=document.querySelector('.expand-toggle[aria-controls="'+id+'"]');
-    setOpen(toggle,detail,false);
-    toggle.scrollIntoView({behavior:'smooth',block:'center'});
+    collapseDetail(toggle,detail);
+  });
+});
+/* 收起回滚途中用户自己滑动：取消回滚，平滑重新展开，不跟手抢页面 */
+function interruptCollapse(){
+  Object.keys(expandStates).forEach(function(id){
+    var st=expandStates[id];
+    if(st.phase==='closing'&&st.drivingScroll&&st.btn){
+      expandDetail(st.btn,document.getElementById(id));
+    }
+  });
+}
+window.addEventListener('wheel',function(e){if(e.deltaY)interruptCollapse();},{passive:true});
+var touchStartY=null;
+window.addEventListener('touchstart',function(e){touchStartY=e.touches[0].clientY;},{passive:true});
+window.addEventListener('touchmove',function(e){
+  if(touchStartY!==null&&Math.abs(e.touches[0].clientY-touchStartY)>12){touchStartY=null;interruptCollapse();}
+},{passive:true});
+/* 旋转/改窗口大小时版面全变，直接落到动画终点，不留半开状态 */
+window.addEventListener('resize',function(){
+  Object.keys(expandStates).forEach(function(id){
+    var st=expandStates[id];
+    if(st.finish&&(st.phase==='opening'||st.phase==='closing')){
+      if(st.raf)cancelAnimationFrame(st.raf);
+      st.finish();
+    }
   });
 });
 
