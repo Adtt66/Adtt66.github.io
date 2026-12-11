@@ -56,7 +56,16 @@ nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--green) 9
 .ver-tag{display:flex;flex-direction:column;justify-content:center;text-align:center;
   background:transparent;border:1px solid rgba(201,164,92,.55);color:var(--gold2);border-radius:10px;
   padding:3px 12px 3px 14px;font-size:12px;line-height:1.3;letter-spacing:.16em}
-.license{max-width:36em;margin:14px auto 0;font-size:14.5px;line-height:1.85;color:var(--gold2)}
+/* 首屏显眼下载按钮：标题正下方，金色实心大按钮，点一下直达三个网盘 */
+.hero-download{display:flex;align-items:center;justify-content:center;gap:14px;
+  width:min(440px,100%);margin:20px auto 4px;padding:15px 24px;border-radius:14px;
+  background:linear-gradient(180deg,#e3c688,var(--gold));color:#241a05;text-decoration:none;
+  box-shadow:0 14px 30px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.55)}
+.hero-download svg{flex:none}
+.hero-download .hd-main{display:block;font-size:19px;line-height:1.3;letter-spacing:.04em}
+.hero-download .hd-sub{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:#5c4718;letter-spacing:.06em}
+.hero-download:active{transform:translateY(1px)}
+.license{max-width:36em;margin:16px auto 0;font-size:14.5px;line-height:1.85;color:var(--gold2)}
 .license b{color:var(--gold2)}
 h1{font-size:clamp(44px,7vw,68px);line-height:1.08;margin:16px 0 6px;letter-spacing:.01em}
 h1 .en{display:block;font-size:15px;font-weight:500;letter-spacing:.26em;color:#9fc4ae;margin-top:10px;line-height:1.5;white-space:nowrap}
@@ -221,7 +230,7 @@ details.release-fold .fold-body{padding:0 18px 18px}
 @media(max-width:520px){.items{grid-template-columns:1fr}.files div{flex-direction:column;gap:2px}.files b{flex:none}}
 
 /* release */
-.mirrors{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.mirrors{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;scroll-margin-top:76px}
 .mirror{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px}
 .mirror .m-name{font-weight:500;font-size:17px;display:flex;justify-content:space-between;align-items:center}
 .mirror .m-name span{font-size:11.5px;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-weight:500}
@@ -293,6 +302,10 @@ h1,h2,h3,.brand,.panel-head .t,.card h3,.defs dt,.rel-item .v,.mirror .m-name,
         <span class="ver-tag"><span>重磅更新</span><span>架构重构</span></span>
       </div>
       <h1>牛跳跳<span class="en">NIUTIAOTIAO PROJECT</span></h1>
+      <a class="hero-download" href="#release" aria-label="立即下载牛跳跳 5.0">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4 20h16"/></svg>
+        <span><span class="hd-main">立即下载牛跳跳 5.0</span></span>
+      </a>
       <p class="license"><b>完全免费，永不收费。</b>安装包未设任何加密，公开授权：任何人都可以自由使用、二次修改、优化与分发。</p>
       <div class="project-info" aria-label="项目信息">
         <h2>项目信息</h2>
@@ -309,7 +322,7 @@ h1,h2,h3,.brand,.panel-head .t,.card h3,.defs dt,.rel-item .v,.mirror .m-name,
         <li>Android</li><li>无需 Root</li><li>纯本地运行</li><li>不上传数据</li><li>规则兼容 GKD 语义</li>
       </ul>
       <div class="hero-cta">
-        <a class="btn btn-gold" href="#arch">查看架构原理</a>
+        <a class="btn btn-ghost" href="#arch">查看架构原理</a>
         <a class="btn btn-ghost" href="#changelog">阅读更新日志</a>
         <a class="btn btn-ghost" href="#projects">还有其他项目 →</a>
       </div>
@@ -604,7 +617,7 @@ h1,h2,h3,.brand,.panel-head .t,.card h3,.defs dt,.rel-item .v,.mirror .m-name,
   <details class="release-fold">
     <summary>牛跳跳 5.0 正式版 · 三种下载方式</summary>
     <div class="fold-body">
-<img class="cover" data-src="assets/niu-cover.webp" alt="牛跳跳封面图" loading="lazy" decoding="async" width="1600" height="693"><p class="full" style="margin:0;color:var(--muted);font-size:14.5px;line-height:1.8">不用 Root，纯本地运行，不上传任何数据。5.0 重磅更新，深度重构：新增时间账本，首页直接显示已经省下多少时间；修掉授权了却永远「未连接」的致命坑，装完无障碍是开的，首页直接守护中；背景彻底中性化，回到干净的暖白；状态检测降频 25%，更省电。开屏一跳即走，更快更稳。</p><section class="detail-sec"><h3>软件截图</h3><p class="detail-hint">左右滑动看 5 张</p><div class="gallery"><div class="track"><figure class="slide"><div class="shot"><img data-src="assets/niu-cover.webp" alt="牛跳跳封面" loading="lazy" decoding="async" width="1600" height="693"><span class="gallery-counter">1 / 5</span></div><figcaption>牛跳跳 · 朋友圈广告也能跳了</figcaption></figure><figure class="slide"><div class="shot"><img data-src="assets/niu-2-home.webp" alt="牛跳跳首页守护状态与规则订阅" loading="lazy" decoding="async" width="1080" height="1175"><span class="gallery-counter">2 / 5</span></div><figcaption>首页守护中 · GKD 规则订阅</figcaption></figure><figure class="slide"><div class="shot"><img data-src="assets/niu-3-rules.webp" alt="牛跳跳应用详情里的功能类规则" loading="lazy" decoding="async" width="1080" height="1177"><span class="gallery-counter">3 / 5</span></div><figcaption>应用详情 · 功能类规则逐条开关</figcaption></figure><figure class="slide"><div class="shot"><img data-src="assets/niu-4-faq.webp" alt="牛跳跳常见问题：先解除授权限制" loading="lazy" decoding="async" width="720" height="1586"><span class="gallery-counter">4 / 5</span></div><figcaption>常见问题 · 装好后先看这里</figcaption></figure><figure class="slide"><div class="shot"><img data-src="assets/niu-old-cover.webp" alt="更名前的封面图" loading="lazy" decoding="async" width="1137" height="511"><span class="gallery-counter">5 / 5</span></div><figcaption>更名前的封面图</figcaption></figure></div></div></section><section class="detail-sec"><h3>安装说明</h3><p style="margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.85">装好后先解除「授权限制」再开无障碍，顺序不能颠倒：设置 → 应用 → 应用管理 → 牛跳跳 → 权限管理 →「解除授权限制」，然后再到无障碍列表里打开牛跳跳。不做这一步，无障碍开关是灰色的、点不动。找不到入口时，在系统设置顶部直接搜「无障碍」或「授权限制」。覆盖安装时用系统安装器装 APK。</p></section><div style="height:18px"></div>  <div class="mirrors">
+<img class="cover" data-src="assets/niu-cover.webp" alt="牛跳跳封面图" loading="lazy" decoding="async" width="1600" height="693"><p class="full" style="margin:0;color:var(--muted);font-size:14.5px;line-height:1.8">不用 Root，纯本地运行，不上传任何数据。5.0 重磅更新，深度重构：新增时间账本，首页直接显示已经省下多少时间；修掉授权了却永远「未连接」的致命坑，装完无障碍是开的，首页直接守护中；背景彻底中性化，回到干净的暖白；状态检测降频 25%，更省电。开屏一跳即走，更快更稳。</p><section class="detail-sec"><h3>安装说明</h3><p style="margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.85">装好后先解除「授权限制」再开无障碍，顺序不能颠倒：设置 → 应用 → 应用管理 → 牛跳跳 → 权限管理 →「解除授权限制」，然后再到无障碍列表里打开牛跳跳。不做这一步，无障碍开关是灰色的、点不动。找不到入口时，在系统设置顶部直接搜「无障碍」或「授权限制」。覆盖安装时用系统安装器装 APK。</p></section><div style="height:18px"></div>  <div class="mirrors" id="download-mirrors">
     <article class="mirror">
       <div class="m-name">夸克网盘 <span>下载一</span></div>
       <p>牛跳跳 5.0 正式版安装包。保存到自己的网盘后再下载安装。</p>
@@ -693,6 +706,18 @@ document.querySelectorAll('a[href="#release"]').forEach(function(a){
   a.addEventListener("click",openRelease);
 });
 if(location.hash==="#release")openRelease();
+// 首屏下载按钮：展开下载区后直接跳到三个网盘的位置，不用再往下滑
+var heroDownload=document.querySelector(".hero-download");
+if(heroDownload){
+  heroDownload.addEventListener("click",function(e){
+    e.preventDefault();
+    openRelease();
+    var mirrors=document.getElementById("download-mirrors");
+    if(mirrors)requestAnimationFrame(function(){
+      mirrors.scrollIntoView({block:"start",behavior:"instant"});
+    });
+  });
+}
 
 // 展开详情底部「收起说明」：收起并回到该款标题处
 document.querySelectorAll(".collapse-bottom").forEach(function(btn){
